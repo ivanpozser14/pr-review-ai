@@ -226,3 +226,6 @@ __marimo__/
 .venv/
 .venv
 .agents/
+.agent/
+.agents
+.agent
