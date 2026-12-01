@@ -22,7 +22,7 @@ El código sigue una **separación estricta de responsabilidades (SoC)** dentro 
 
 - **Python 3.11** o superior.
 - **Git** instalado y disponible en el `PATH`.
-- Una clave de API válida para el proveedor LLM (configurada mediante `LLM_API_KEY`).
+- Una clave de API válida para Gemini (configurada mediante `LLM_API_KEY`).
 
 ---
 
@@ -65,54 +65,104 @@ El código sigue una **separación estricta de responsabilidades (SoC)** dentro 
 
 ---
 
-## Uso de la CLI
+## Cómo usarlo en cualquier otro proyecto
 
-Comprobar que la CLI está operativa y ver la versión:
+`pr-review` analiza el repositorio Git del **directorio desde el que lo ejecutes**, por lo que puedes usarlo en cualquier proyecto sin copiar código ni archivos `.env`.
+
+### Opción A: Ejecutarlo directamente desde su `.venv` (sin instalar nada global)
+
+1. Abre la terminal en la carpeta de tu otro proyecto:
+   ```powershell
+   cd C:\ruta\a\tu-otro-proyecto
+   ```
+2. Define las variables de entorno en esa sesión (en PowerShell):
+   ```powershell
+   $env:LLM_API_KEY="tu_api_key_real"
+   $env:LLM_MODEL="gemini-2.5-flash"
+   ```
+   *(En Linux/macOS usa `export LLM_API_KEY="..."` y `export LLM_MODEL="gemini-2.5-flash"`).*
+3. Ejecuta el binario de `pr-review`:
+   ```powershell
+   C:\Users\Ivan\Desktop\PROYECTOS\pr-review-ai\.venv\Scripts\pr-review.exe review
+   ```
+
+### Opción B: Usarlo como comando global `pr-review` en cualquier carpeta
+
+1. Añade `C:\Users\Ivan\Desktop\PROYECTOS\pr-review-ai\.venv\Scripts` a tu `PATH` de Windows (o instálalo globalmente con `pipx install C:\Users\Ivan\Desktop\PROYECTOS\pr-review-ai`).
+2. Guarda `LLM_API_KEY` y `LLM_MODEL` en las **variables de entorno de usuario** del sistema operativo.
+3. A partir de ese momento, podrás ejecutar `pr-review review` directamente desde cualquier repositorio.
+
+---
+
+## Guía completa de comandos y casos de uso
+
+### Comandos básicos y ayuda
 
 ```bash
+# Ver todos los comandos disponibles
+pr-review --help
+
+# Ver la ayuda detallada del comando review
+pr-review review --help
+
+# Comprobar que la CLI funciona (no consume cuota de API)
 pr-review check
+
+# Ver la versión instalada
 pr-review version
 ```
 
-### Analizar cambios con `pr-review review`
+### Casos de uso de `pr-review review`
 
-- **Revisar cambios en *staged* (comportamiento por defecto):**
-  ```bash
-  git add .
-  pr-review review
-  ```
+1. **Revisión antes de hacer commit (cambios en *staged*, por defecto):**
+   Ideal para detectar bugs o secretos olvidados justo antes de `git commit`.
+   ```bash
+   git add .
+   pr-review review
+   ```
 
-- **Revisar cambios sin *stage* en el árbol de trabajo:**
-  ```bash
-  pr-review review --unstaged
-  ```
+2. **Revisión rápida mientras programas (cambios sin *stage*):**
+   Analiza lo que has modificado en tu árbol de trabajo sin necesidad de hacer `git add`.
+   ```bash
+   pr-review review --unstaged
+   ```
 
-- **Comparar una rama o commit respecto a una referencia base:**
-  ```bash
-  pr-review review --base main --target HEAD
-  ```
+3. **Comparar tu rama actual contra otra rama (p. ej. `main`):**
+   Útil antes de abrir una Pull Request para revisar todos los cambios acumulados.
+   ```bash
+   pr-review review --base main --target HEAD
+   ```
 
-- **Limitar el tamaño del diff enviado al modelo:**
-  ```bash
-  pr-review review --max-chars 8000
-  ```
+4. **Comparar un commit o rama específica contra la copia actual:**
+   Si omites `--target`, compara `--base` contra el estado actual.
+   ```bash
+   pr-review review --base HEAD~1
+   ```
 
-- **Obtener salida en formato JSON estructurado (útil para pipelines o scripts):**
-  ```bash
-  pr-review review --json
-  ```
+5. **Limitar el tamaño del diff enviado al modelo:**
+   Controla el consumo de tokens o evita enviar diffs gigantes. Si se supera el límite, el programa trunca limpiamente por saltos de línea y muestra un aviso.
+   ```bash
+   pr-review review --max-chars 8000
+   ```
 
-- **Fallar en CI/CD si el riesgo global es `high` (código de salida `2`):**
-  ```bash
-  pr-review review --base origin/main --target HEAD --fail-on-high
-  ```
+6. **Salida en JSON para scripts o integraciones:**
+   Devuelve únicamente JSON válido por `stdout` (los errores van por `stderr`), ideal para procesarlo con `jq` o integrarlo en pipelines.
+   ```bash
+   pr-review review --json
+   ```
+
+7. **Bloqueo automático en CI/CD si el riesgo es alto (`--fail-on-high`):**
+   Devuelve el código de salida `2` cuando `risk_level` es `"high"`, permitiendo detener una pipeline automáticamente.
+   ```bash
+   pr-review review --base origin/main --target HEAD --fail-on-high
+   ```
 
 ### Códigos de salida
 
 | Código | Significado |
 | :--- | :--- |
 | `0` | Revisión completada correctamente. |
-| `1` | Error controlado: falta configuración en `.env`, directorio fuera de Git, diff vacío o error del proveedor LLM. |
+| `1` | Error controlado: falta configuración en `.env`/entorno, directorio fuera de Git, diff vacío o error del proveedor LLM. |
 | `2` | Uso inválido de opciones (p. ej. `--target` sin `--base`) o riesgo global `high` cuando se activa `--fail-on-high`. |
 
 ---
