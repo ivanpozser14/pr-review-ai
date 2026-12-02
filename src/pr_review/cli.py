@@ -21,7 +21,7 @@ err_console = Console(stderr=True)
 def version() -> None:
     """Show the current pr-review-ai version."""
     from pr_review import __version__
-
+    
     console.print(f"[bold green]pr-review-ai[/bold green] v{__version__}")
 
 
